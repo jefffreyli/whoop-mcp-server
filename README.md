@@ -47,8 +47,6 @@ You can keep the default API/token URLs unless Whoop changes them.
 python src/server.py
 ```
 
-The server runs with FastMCP's default transport (`stdio`) when launched as a local MCP server.
-
 ## Project Structure
 
 - `config.py` - environment loading and validation
