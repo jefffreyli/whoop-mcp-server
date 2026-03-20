@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 
 from config import Settings
-from whoop_client import WhoopClient
 
 from .common import (
     HANDLED_WHOOP_ERRORS,
+    build_client_for_request,
     build_error_message,
     format_milli_to_minutes,
 )
@@ -19,11 +19,21 @@ def register_workout_tools(mcp: FastMCP, settings: Settings) -> None:
             "strain scores."
         )
     )
-    async def get_workout_history(limit: int = 10) -> str:
+    async def get_workout_history(
+        ctx: Context,
+        limit: int = 10,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> str:
         """Return recent workouts and their individual strain values."""
         try:
             history_limit = max(1, min(limit, 25))
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 workouts = await client.get_workouts(limit=history_limit)
 
             lines = [
@@ -57,10 +67,20 @@ def register_workout_tools(mcp: FastMCP, settings: Settings) -> None:
             "Get time spent in heart-rate zones 1-5 for a specific workout id."
         )
     )
-    async def get_hr_zones(workout_id: str) -> str:
+    async def get_hr_zones(
+        ctx: Context,
+        workout_id: str,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> str:
         """Return heart-rate zone duration breakdown for one workout."""
         try:
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 workout = await client.get_workout(workout_id)
             score = workout.get("score", {})
 

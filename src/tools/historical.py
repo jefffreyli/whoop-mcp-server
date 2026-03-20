@@ -2,12 +2,11 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 
 from config import Settings
-from whoop_client import WhoopClient
 
-from .common import HANDLED_WHOOP_ERRORS, build_error_message
+from .common import HANDLED_WHOOP_ERRORS, build_client_for_request, build_error_message
 
 
 def register_historical_tools(mcp: FastMCP, settings: Settings) -> None:
@@ -18,10 +17,13 @@ def register_historical_tools(mcp: FastMCP, settings: Settings) -> None:
         )
     )
     async def get_historical_cycles(
+        ctx: Context,
         days: int = 7,
         limit: int = 14,
         start_date: str | None = None,
         end_date: str | None = None,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
     ) -> str:
         """Return historical cycle records in a configurable date window."""
         try:
@@ -42,7 +44,12 @@ def register_historical_tools(mcp: FastMCP, settings: Settings) -> None:
                 end_dt = datetime.now(tz=timezone.utc)
                 start_dt = end_dt - timedelta(days=safe_days)
 
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 cycles = await client.get_cycles(
                     limit=max_limit,
                     start=start_dt,

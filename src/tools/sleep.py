@@ -1,11 +1,15 @@
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 
 from config import Settings
-from whoop_client import WhoopClient
 
-from .common import HANDLED_WHOOP_ERRORS, build_error_message, format_milli_to_hours
+from .common import (
+    HANDLED_WHOOP_ERRORS,
+    build_client_for_request,
+    build_error_message,
+    format_milli_to_hours,
+)
 
 
 def register_sleep_tools(mcp: FastMCP, settings: Settings) -> None:
@@ -15,10 +19,19 @@ def register_sleep_tools(mcp: FastMCP, settings: Settings) -> None:
             "duration, and sleep stage breakdown."
         )
     )
-    async def get_sleep() -> str:
+    async def get_sleep(
+        ctx: Context,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> str:
         """Return the latest sleep record with performance and stage durations."""
         try:
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 sleep = await client.get_latest_sleep()
             score = sleep.get("score", {})
             stage = score.get("stage_summary", {})
@@ -51,10 +64,19 @@ def register_sleep_tools(mcp: FastMCP, settings: Settings) -> None:
             "strain-based need from the latest sleep record."
         )
     )
-    async def get_sleep_need() -> str:
+    async def get_sleep_need(
+        ctx: Context,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> str:
         """Return the latest sleep need breakdown from Whoop sleep scoring."""
         try:
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 sleep = await client.get_latest_sleep()
             sleep_need = sleep.get("score", {}).get("sleep_needed", {})
 

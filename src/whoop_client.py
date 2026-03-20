@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx
 
-from config import Settings, persist_rotated_tokens
+from config import Settings
 
 
 class WhoopClientError(Exception):
@@ -25,10 +25,16 @@ class WhoopNoDataError(WhoopClientError):
 
 
 class WhoopClient:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> None:
         self._settings = settings
-        self._access_token = settings.whoop_access_token
-        self._refresh_token = settings.whoop_refresh_token
+        self._access_token = (access_token or settings.whoop_access_token or "").strip() or None
+        self._refresh_token = (refresh_token or settings.whoop_refresh_token or "").strip() or None
         self._http = httpx.AsyncClient(timeout=settings.whoop_http_timeout_seconds)
 
     async def __aenter__(self) -> "WhoopClient":
@@ -41,6 +47,10 @@ class WhoopClient:
         await self._http.aclose()
 
     async def _refresh_access_token(self) -> None:
+        if not self._refresh_token:
+            raise WhoopAuthError(
+                "No refresh token available. Provide a refresh token in runtime headers/arguments or set WHOOP_REFRESH_TOKEN."
+            )
         payload = {
             "grant_type": "refresh_token",
             "refresh_token": self._refresh_token,
@@ -63,9 +73,6 @@ class WhoopClient:
 
         self._access_token = new_access_token
         self._refresh_token = new_refresh_token
-        persist_rotated_tokens(
-            self._settings.whoop_env_file, new_access_token, new_refresh_token
-        )
 
     async def _send(
         self,

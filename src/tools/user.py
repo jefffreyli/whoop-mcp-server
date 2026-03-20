@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 
 from config import Settings
-from whoop_client import WhoopClient
 
-from .common import HANDLED_WHOOP_ERRORS, build_error_message
+from .common import HANDLED_WHOOP_ERRORS, build_client_for_request, build_error_message
 
 
 def register_user_tools(mcp: FastMCP, settings: Settings) -> None:
@@ -15,10 +14,19 @@ def register_user_tools(mcp: FastMCP, settings: Settings) -> None:
             "and height."
         )
     )
-    async def get_profile() -> str:
+    async def get_profile(
+        ctx: Context,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> str:
         """Return basic user identity and body measurement data."""
         try:
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 profile = await client.get_profile_basic()
                 body = await client.get_body_measurements()
             return "\n".join(

@@ -1,11 +1,15 @@
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 
 from config import Settings
-from whoop_client import WhoopClient
 
-from .common import HANDLED_WHOOP_ERRORS, build_error_message, score_value
+from .common import (
+    HANDLED_WHOOP_ERRORS,
+    build_client_for_request,
+    build_error_message,
+    score_value,
+)
 
 
 def register_strain_tools(mcp: FastMCP, settings: Settings) -> None:
@@ -15,10 +19,19 @@ def register_strain_tools(mcp: FastMCP, settings: Settings) -> None:
             "metrics for today."
         )
     )
-    async def get_strain() -> str:
+    async def get_strain(
+        ctx: Context,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> str:
         """Return strain and heart-rate metrics from the latest cycle."""
         try:
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 cycle = await client.get_latest_cycle()
             return "\n".join(
                 [

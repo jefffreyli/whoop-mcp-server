@@ -4,20 +4,19 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from dotenv import load_dotenv, set_key
+from dotenv import load_dotenv
 
 
 @dataclass(frozen=True)
 class Settings:
     whoop_client_id: str
     whoop_client_secret: str
-    whoop_refresh_token: str
+    whoop_refresh_token: str | None
     whoop_access_token: str | None
     whoop_redirect_uri: str | None
     whoop_api_base_url: str
     whoop_token_url: str
     whoop_http_timeout_seconds: float
-    whoop_env_file: str
 
 
 def _require_env(name: str) -> str:
@@ -44,7 +43,7 @@ def load_settings() -> Settings:
     return Settings(
         whoop_client_id=_require_env("WHOOP_CLIENT_ID"),
         whoop_client_secret=_require_env("WHOOP_CLIENT_SECRET"),
-        whoop_refresh_token=_require_env("WHOOP_REFRESH_TOKEN"),
+        whoop_refresh_token=os.getenv("WHOOP_REFRESH_TOKEN", "").strip() or None,
         whoop_access_token=os.getenv("WHOOP_ACCESS_TOKEN", "").strip() or None,
         whoop_redirect_uri=os.getenv("WHOOP_REDIRECT_URI", "").strip() or None,
         whoop_api_base_url=os.getenv(
@@ -54,14 +53,4 @@ def load_settings() -> Settings:
             "WHOOP_TOKEN_URL", "https://api.prod.whoop.com/oauth/oauth2/token"
         ).strip(),
         whoop_http_timeout_seconds=timeout,
-        whoop_env_file=str(env_file),
     )
-
-
-def persist_rotated_tokens(
-    env_file: str, access_token: str, refresh_token: str | None
-) -> None:
-    """Persist newly rotated tokens so restarts do not use stale values."""
-    set_key(env_file, "WHOOP_ACCESS_TOKEN", access_token, quote_mode="never")
-    if refresh_token:
-        set_key(env_file, "WHOOP_REFRESH_TOKEN", refresh_token, quote_mode="never")

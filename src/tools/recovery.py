@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 
 from config import Settings
-from whoop_client import WhoopClient
 
 from .common import (
     HANDLED_WHOOP_ERRORS,
     as_float,
+    build_client_for_request,
     build_error_message,
     summarize_trend,
 )
@@ -20,10 +20,19 @@ def register_recovery_tools(mcp: FastMCP, settings: Settings) -> None:
             "resting heart rate."
         )
     )
-    async def get_recovery() -> str:
+    async def get_recovery(
+        ctx: Context,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> str:
         """Return the latest recovery record with score and recovery biometrics."""
         try:
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 recovery = await client.get_latest_recovery()
             score = recovery.get("score", {})
             return "\n".join(
@@ -52,10 +61,19 @@ def register_recovery_tools(mcp: FastMCP, settings: Settings) -> None:
             "available recovery record."
         )
     )
-    async def get_resting_heart_rate() -> str:
+    async def get_resting_heart_rate(
+        ctx: Context,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> str:
         """Return resting heart rate from the most recent recovery record."""
         try:
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 recovery = await client.get_latest_recovery()
             score = recovery.get("score", {})
             return "\n".join(
@@ -79,11 +97,21 @@ def register_recovery_tools(mcp: FastMCP, settings: Settings) -> None:
             "recovery records."
         )
     )
-    async def get_health_metrics(days: int = 7) -> str:
+    async def get_health_metrics(
+        ctx: Context,
+        days: int = 7,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+    ) -> str:
         """Return trending health metrics from recent recovery records."""
         try:
             lookback = max(1, min(days, 30))
-            async with WhoopClient(settings) as client:
+            async with build_client_for_request(
+                settings,
+                ctx=ctx,
+                access_token=access_token,
+                refresh_token=refresh_token,
+            ) as client:
                 recoveries = await client.get_recoveries(limit=lookback)
 
             if not recoveries:

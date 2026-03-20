@@ -35,17 +35,16 @@ cp .env.example .env
 
 - `WHOOP_CLIENT_ID`
 - `WHOOP_CLIENT_SECRET`
-- `WHOOP_REFRESH_TOKEN`
-- `WHOOP_ACCESS_TOKEN` (optional initial token)
+- `WHOOP_REFRESH_TOKEN` (optional local fallback)
+- `WHOOP_ACCESS_TOKEN` (optional local fallback)
 - `WHOOP_REDIRECT_URI` (must match your Whoop app redirect URI)
-- `WHOOP_ENV_FILE` (optional, defaults to `.env`; used to persist rotated tokens)
 
 You can keep the default API/token URLs unless Whoop changes them.
 
 ## Run
 
 ```bash
-python server.py
+python src/server.py
 ```
 
 The server runs with FastMCP's default transport (`stdio`) when launched as a local MCP server.
