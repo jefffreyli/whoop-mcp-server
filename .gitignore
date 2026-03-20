@@ -1,0 +1,13 @@
+.env
+
+# Python artifacts
+__pycache__/
+
+# Virtual environments
+.venv/
+
+# Tool caches and test outputs
+.pytest_cache/
+
+# Editor/OS noise
+.DS_Store
